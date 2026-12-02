@@ -363,7 +363,7 @@ Geminiブラウザ検証11項目が成功（上流固定、認証・DB・画像�
 
 
 pushとmain向けPRで **Frontend CI / Lint and build** が実行されます。
-Node.js 24でpackage-lock.jsonどおりにnpm ciを実行し、npm run lint、npm run buildの終了コードで判定します。
+Node.js 24でpackage-lock.jsonどおりにnpm ciを実行し、npm run lint、npm run test:api、npm run test:cdn、npm run buildの終了コードで判定します。
 失敗はPRのChecksとActionsに赤く表示され、Summaryとステップログで確認できます。
 修正をpushすると再実行されます。APIキーや本番DBへの接続は不要で、デプロイや自動マージは行いません。
 Actionsは読み取り専用権限、公式Actionはcommit SHAで固定しています。
@@ -499,3 +499,17 @@ MYPAGE_E2E_BASE_URL=http://localhost:5182 MYPAGE_E2E_ALLOW_WRITES=1 npm run test
 
 本番反映は **DBバックアップ → バックエンドの `python -m scripts.migrate_purchase_relisting` → バックエンド → フロント** の順です。
 既存DBの接続設定を使い、移行前に新しいバックエンドを起動しないでください。過去の再出品は記録がないため自動では再出品済みになりません。
+
+
+## コードの責務と共通処理
+
+| ファイル | 役割 |
+| --- | --- |
+| `src/api/errors.js` | APIエラーを安全な表示文・入力エラー・既知のコードへ変換。通信や認証状態は扱わない |
+| `src/hooks/useRecord.js` | 商品・購入の単一レコード取得、再試行、中断、古い応答の破棄を共通化 |
+| `tests/api-errors.test.mjs` | 認証と業務エラーの区別、再出品競合、入力エラーの許可項目、サーバー本文を表示しないことを検証 |
+
+`src/api/client.js` は通信とJSON読取、各APIモジュールは応答の型検証、フックは取得状態、画面は表示を担当します。
+購入履歴の24件表示と100件集計は同じページ取得・検証を使います。
+
+エラー変換の回帰確認：`npm run test:api`。通信・本番データを使わずに実行できます。

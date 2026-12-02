@@ -352,3 +352,19 @@ tests/home.e2e.cjs
 分離DBと実推薦APIを使った、目玉カード・趣味チップ・URL絞り込み・画面幅の接続確認
 入れる：ローカル専用ブラウザテスト。入れない：本番へのデータ投入
 READMEのtest:home手順で実行する
+
+hackathon-frontend
+src/api/errors.js
+APIエラーを安全な表示文・入力検証エラー・既知コードへ変換する
+入れる：エラー型と変換。入れない：通信、トークン、サーバー本文の表示
+api/client.js が利用する。ApiError は従来どおり client.js からも参照できる
+hackathon-frontend
+src/hooks/useRecord.js
+商品・購入の単一レコード取得と再試行・中断を共通化する
+入れる：取得状態。入れない：画面表示、認証や購入の業務処理
+useItem.js・usePurchase.js が利用する
+hackathon-frontend
+tests/api-errors.test.mjs
+APIの失敗を安全に表示するための回帰テスト
+入れる：通信なしのNode.jsテスト。入れない：本番へのリクエスト
+npm run test:api で実行する

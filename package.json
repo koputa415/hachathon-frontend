@@ -22,7 +22,8 @@
     "test:home": "node tests/home.e2e.cjs",
     "test:lightbox": "node tests/lightbox.e2e.cjs",
     "test:catalog": "node tests/catalog-status.e2e.cjs",
-    "test:mypage": "node tests/mypage.e2e.cjs"
+    "test:mypage": "node tests/mypage.e2e.cjs",
+    "test:api": "node --test tests/api-errors.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

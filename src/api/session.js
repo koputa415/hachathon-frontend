@@ -1,8 +1,8 @@
 import { authenticate, getCurrentUser } from './auth.js'
 import { ApiError, apiRequest } from './client.js'
+import { SESSION_EXPIRED_MESSAGE as expiredMessage } from './errors.js'
 
 const storageKey = 'hackathon.auth.session'
-const expiredMessage = 'ログインの有効期限が切れました。もう一度ログインしてください。'
 const listeners = new Set()
 let snapshot = { status: 'checking', user: null, notice: '' }
 let session = readSession()
