@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, ItemCard } from '../components/index.js'
 import { createItem } from '../api/items.js'
 import { formatPrice } from '../utils/format.js'
-import { useHobbyClusters } from '../hooks/useHobbyClusters.js'
+import { useItemCatalog } from '../hooks/useItemCatalog.js'
+import { parseTags } from '../utils/itemTags.js'
 import { usePricePrediction } from '../hooks/usePricePrediction.js'
 import { useDescriptionDraft } from '../hooks/useDescriptionDraft.js'
 import './pages.css'
@@ -12,7 +13,10 @@ const maxImageSize = 5 * 1024 * 1024
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 export default function ListingForm({ onRequireAuth, initialListing }) {
-  const catalog = useHobbyClusters()
+  const catalog = useItemCatalog()
+  const [categoryId, setCategoryId] = useState(initialListing?.item.category_id?.toString() || '')
+  const [tagsInput, setTagsInput] = useState((initialListing?.item.tags || []).join('、'))
+  const [targetLevel, setTargetLevel] = useState(initialListing?.item.target_level || '')
   const [predictionInput, setPredictionInput] = useState({ title: initialListing?.item.title || '', category: initialListing?.item.category || '', condition: '' })
   const prediction = usePricePrediction(predictionInput)
   const [sourcePurchaseId, setSourcePurchaseId] = useState(initialListing?.purchase_id || null)
@@ -31,6 +35,17 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
   const submitting = useRef(false)
   const result = useRef(null)
   const priceField = useRef(null)
+
+  const categories = catalog.categories.filter(row => row.cluster_name === predictionInput.category)
+  const previousClusterUnavailable = initialListing && !catalog.loading && !catalog.error
+    && !catalog.clusters.some(cluster => cluster.name === initialListing.item.category)
+  useEffect(() => {
+    if (!catalog.loading && !catalog.error && predictionInput.category
+      && !catalog.clusters.some(cluster => cluster.name === predictionInput.category)) {
+      setPredictionInput(previous => ({ ...previous, category: '' }))
+      setCategoryId('')
+    }
+  }, [catalog.loading, catalog.error, catalog.clusters, predictionInput.category])
 
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => {
@@ -82,11 +97,23 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
         return
       }
     }
+    const tags = parseTags(tagsInput)
+    if (tags.length > catalog.tagMaxCount || tags.some(tag => [...tag].length > catalog.tagMaxLength)) {
+      const message = `タグは${catalog.tagMaxCount}個まで、1つ${catalog.tagMaxLength}文字以内で入力してください。`
+      setFieldErrors({ tags: message })
+      form.elements.namedItem('tags').setCustomValidity(message)
+      form.elements.namedItem('tags').reportValidity()
+      return
+    }
+    if (!categories.some(row => row.id === Number(categoryId))) {
+      setFieldErrors({ category_id: '選択した趣味クラスタのカテゴリを選んでください。' })
+      return
+    }
     if (!image) { setFieldErrors({ image: '画像を1枚選んでください。' }); return }
     const data = new FormData(form)
     const fields = {
       title: data.get('title').trim(), description: data.get('description').trim(),
-      category: data.get('category'), condition: data.get('condition'), price: Number(data.get('price')),
+      category: data.get('category'), category_id: Number(categoryId), tags, target_level: targetLevel || null, condition: data.get('condition'), price: Number(data.get('price')),
       // 再出品では元の購入記録を送り、サーバーが1購入1回の再出品を検証・記録する。
       ...(sourcePurchaseId && initialListing?.linkPurchase ? { source_purchase_id: Number(sourcePurchaseId) } : {}),
     }
@@ -96,6 +123,9 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
     request.current = new AbortController()
     try {
       const item = await createItem(fields, image, request.current.signal)
+      setCategoryId('')
+      setTagsInput('')
+      setTargetLevel('')
       setDescription('')
       setDescriptionFromAI(false)
       setSourcePurchaseId(null)
@@ -161,10 +191,10 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
         </section>
       ) : (
         <form className="page-panel page-stack listing-form" onSubmit={handleSubmit} aria-busy={pending}
-          onReset={() => { updateImage(null); resetFeedback(); setSourcePurchaseId(null); setDescription(''); setDescriptionFromAI(false); setPredictionInput({ title: '', category: '', condition: '' }) }} onInput={(event) => {
+          onReset={() => { setCategoryId(''); setTagsInput(''); setTargetLevel(''); updateImage(null); resetFeedback(); setSourcePurchaseId(null); setDescription(''); setDescriptionFromAI(false); setPredictionInput({ title: '', category: '', condition: '' }) }} onInput={(event) => {
             if (event.target.name !== 'image') event.target.setCustomValidity('')
           }}>
-          <p>すべての項目を入力してください。画像は1枚、5MB以下のJPEG・PNG・WebPに対応しています。</p>
+          <p>タグと対象レベル以外は必須です。画像は1枚、5MB以下のJPEG・PNG・WebPに対応しています。</p>
           <fieldset className="listing-fields page-stack" disabled={pending}>
             <legend className="listing-legend">出品する商品の情報</legend>
             <div className="form-field">
@@ -178,12 +208,12 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
             </div>
             <div className="form-field">
               <label htmlFor="listing-title">商品名</label>
-              <input id="listing-title" name="title" value={predictionInput.title} onChange={(event) => setPredictionInput(previous => ({ ...previous, title: event.target.value }))} required maxLength={100} placeholder="例：フィルムカメラ" {...fieldProps('title')} />
+              <input id="listing-title" name="title" value={predictionInput.title} onChange={(event) => setPredictionInput(previous => ({ ...previous, title: event.target.value }))} required maxLength={100} placeholder="例：練習用ウクレレ" {...fieldProps('title')} />
               {fieldError('title')}
             </div>
             <div className="form-field">
-              <label htmlFor="listing-category">カテゴリ（趣味）</label>
-              <select id="listing-category" name="category" value={predictionInput.category} onChange={(event) => setPredictionInput(previous => ({ ...previous, category: event.target.value }))} required disabled={catalog.loading || Boolean(catalog.error)} {...fieldProps('category')}>
+              <label htmlFor="listing-category">趣味クラスタ</label>
+              <select id="listing-category" name="category" value={predictionInput.category} onChange={(event) => { setCategoryId(''); setPredictionInput(previous => ({ ...previous, category: event.target.value })) }} required disabled={catalog.loading || Boolean(catalog.error)} {...fieldProps('category')}>
                 <option value="" disabled>選んでください</option>
                 {catalog.clusters.map((cluster) => <option key={cluster.id} value={cluster.name}>{cluster.name}</option>)}
               </select>
@@ -193,6 +223,34 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
                 <Button variant="secondary" onClick={catalog.retry}>カテゴリを再取得</Button>
               </div>}
               {fieldError('category')}
+              {previousClusterUnavailable && <p className="form-help">以前の趣味分類は選べません。趣味クラスタとカテゴリを選び直してください。</p>}
+            </div>
+            <div className="form-field">
+              <label htmlFor="listing-subcategory">カテゴリ</label>
+              <select id="listing-subcategory" name="category_id" value={categoryId} required
+                disabled={catalog.loading || Boolean(catalog.error) || !predictionInput.category}
+                onChange={event => setCategoryId(event.target.value)} {...fieldProps('category_id')}>
+                <option value="" disabled>選んでください</option>
+                {categories.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select>
+              {fieldError('category_id')}
+            </div>
+            <div className="form-field">
+              <label htmlFor="listing-tags">タグ（任意）</label>
+              <textarea id="listing-tags" name="tags" rows={2} value={tagsInput} onChange={event => setTagsInput(event.target.value)}
+                placeholder="例：機種名、素材" {...fieldProps('tags')}
+                aria-describedby={fieldErrors.tags ? 'listing-tags-help listing-tags-error' : 'listing-tags-help'} />
+              <p id="listing-tags-help" className="form-help">カンマ・読点・改行で区切って入力します。{!catalog.loading && !catalog.error && `最大${catalog.tagMaxCount}個、1つ${catalog.tagMaxLength}文字まで。`}</p>
+              {fieldError('tags')}
+            </div>
+            <div className="form-field">
+              <label htmlFor="listing-target-level">対象レベル（任意）</label>
+              <select id="listing-target-level" name="target_level" value={targetLevel} onChange={event => setTargetLevel(event.target.value)}
+                disabled={catalog.loading || Boolean(catalog.error)} {...fieldProps('target_level')}>
+                <option value="">指定なし</option>
+                {catalog.targetLevels.map(level => <option key={level}>{level}</option>)}
+              </select>
+              {fieldError('target_level')}
             </div>
             <div className="form-field">
               <label htmlFor="listing-condition">商品の状態</label>

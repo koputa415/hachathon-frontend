@@ -1,3 +1,4 @@
+const { itemFields, chooseListingCategory } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -19,7 +20,7 @@ async function run() {
   const description = page.getByLabel('商品の説明', { exact: true })
   async function fields(title) {
     await page.getByLabel('商品名', { exact: true }).fill(title)
-    await page.getByLabel('カテゴリ（趣味）', { exact: true }).selectOption('その他')
+    await chooseListingCategory(page, 'その他')
     await page.getByLabel('商品の状態', { exact: true }).selectOption('目立った傷や汚れなし')
     await page.getByLabel('価格（円）', { exact: true }).fill('7777')
     await page.getByLabel('商品画像', { exact: true }).setInputFiles({ name: 'item.png', mimeType: 'image/png', buffer: png })
@@ -80,19 +81,19 @@ async function run() {
     checks.push('その他の商品では趣味紹介カードを表示せず、生成APIも呼び出さない')
     const token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('hackathon.auth.session')).token)
     async function coreItem(category) {
-      const response = await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${token}` }, data: {
+      const response = await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${token}` }, data: await itemFields(context.request, base, {
         title: `${category}の体験用-${suffix}`, category, description: '趣味紹介の表示確認です。', condition: '未使用に近い', price: 1234,
-      } })
+      }) })
       assert.equal(response.status(), 201)
       return response.json()
     }
-    const music = await coreItem('楽器'), camera = await coreItem('カメラ')
+    const music = await coreItem('楽器'), camera = await coreItem('クラフト')
     await page.goto(`${base}/#/items/${music.id}`)
     const musicCard = page.getByRole('region', { name: '楽器って？ 最初の一歩', exact: true })
     await musicCard.getByText('AIが生成した趣味の紹介です。', { exact: true }).waitFor()
     await page.screenshot({ path: path.join(output, 'hobby-introduction.png'), fullPage: true })
     await page.goto(`${base}/#/items/${camera.id}`)
-    const cameraCard = page.getByRole('region', { name: 'カメラって？ 最初の一歩', exact: true })
+    const cameraCard = page.getByRole('region', { name: 'クラフトって？ 最初の一歩', exact: true })
     await cameraCard.getByText('基本のヒント', { exact: true }).waitFor()
     assert.equal(await cameraCard.getByText('AIが生成した趣味の紹介です。', { exact: true }).count(), 0)
     checks.push('5趣味の詳細にAI生成を明示した紹介を表示し、生成失敗時は基本情報へ切り替える')
@@ -113,9 +114,9 @@ async function run() {
       const fields = { title: `${title}-${suffix}`, category, description: '以前の説明です。現在の状態は購入者が確認します。', condition: '目立った傷や汚れなし', price: 2500 }
       const response = withImage
         ? await context.request.post(`${base}/api/items/with-image`, { headers: { Authorization: `Bearer ${seller.access_token}` }, multipart: {
-          item: JSON.stringify(fields), image: { name: 'source.png', mimeType: 'image/png', buffer: png },
+          item: JSON.stringify(await itemFields(context.request, base, fields)), image: { name: 'source.png', mimeType: 'image/png', buffer: png },
         } })
-        : await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${seller.access_token}` }, data: fields })
+        : await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${seller.access_token}` }, data: await itemFields(context.request, base, fields )})
       assert.equal(response.status(), 201)
       const item = await response.json()
       const result = await context.request.post(`${base}/api/purchases`, { headers: { Authorization: `Bearer ${token}` }, data: { item_id: item.id } })
@@ -131,7 +132,7 @@ async function run() {
     assert.match(await description.inputValue(), /再出品のための新しい下書き/)
     assert.equal(await page.getByLabel('商品名', { exact: true }).inputValue(), source.item.title)
     await page.waitForFunction(() => document.querySelector('#listing-category')?.value === 'その他')
-    assert.equal(await page.getByLabel('カテゴリ（趣味）', { exact: true }).inputValue(), 'その他')
+    assert.equal(await page.getByLabel('趣味クラスタ', { exact: true }).inputValue(), 'その他')
     assert.equal(await page.getByLabel('商品の状態', { exact: true }).inputValue(), '')
     assert.equal(await page.getByLabel('価格（円）', { exact: true }).inputValue(), '')
     await page.getByAltText('選択した商品画像のプレビュー', { exact: true }).waitFor()
@@ -193,9 +194,9 @@ async function run() {
     assert.equal(await page.getByRole('heading', { name: '購入した道具を再出品する', exact: true }).count(), 0)
     assert.equal(await page.getByRole('link', { name: '再出品した商品を見る', exact: true }).getAttribute('href'), `#/items/${relisted.id}`)
     assert.equal(preparations, 1)
-    const duplicate = await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${token}` }, data: {
+    const duplicate = await context.request.post(`${base}/api/items`, { headers: { Authorization: `Bearer ${token}` }, data: await itemFields(context.request, base, {
       title: `二重の再出品-${suffix}`, category: 'その他', description: '同じ購入からの2回目です。', condition: '未使用に近い', price: 1000, source_purchase_id: source.purchase.id,
-    } })
+    }) })
     assert.equal(duplicate.status(), 409)
     checks.push('再出品後は購入履歴に再出品済みと新しい商品へのリンクを表示し、再出品の導線と下書き生成を出さない。同じ購入からの2回目はサーバーが409で拒否')
     for (const width of [1280, 375]) {
@@ -227,9 +228,9 @@ async function run() {
     await page.getByRole('heading', { name: '購入した道具を再出品する', exact: true }).waitFor()
     await page.getByLabel('商品の状態', { exact: true }).selectOption('未使用に近い')
     await page.getByLabel('価格（円）', { exact: true }).fill('3000')
-    const competing = await context.request.post(`${base}/api/items`, { headers, data: {
+    const competing = await context.request.post(`${base}/api/items`, { headers, data: await itemFields(context.request, base, {
       title: race.item.title, category: 'その他', description: '別タブで先に再出品しました。', condition: '未使用に近い', price: 3000, source_purchase_id: race.purchase.id,
-    } })
+    }) })
     assert.equal(competing.status(), 201)
     const conflict = page.waitForResponse(r => r.url().endsWith('/api/items/with-image') && r.status() === 409)
     await page.locator('form').getByRole('button', { name: '出品する', exact: true }).click()
@@ -241,9 +242,9 @@ async function run() {
     checks.push('別タブで先に再出品した後の古いフォームは実API409で失敗を表示し、完了扱いにせず、再読み込みで再出品済み案内になる')
     const preparingRace = await purchased('その他', '下書き前の競合')
     await page.route(`**/api/items/relisting-draft/${preparingRace.purchase.id}`, async route => {
-      const other = await context.request.post(`${base}/api/items`, { headers, data: {
+      const other = await context.request.post(`${base}/api/items`, { headers, data: await itemFields(context.request, base, {
         title: preparingRace.item.title, category: 'その他', description: '下書きの直前に他のタブが再出品しました。', condition: '未使用に近い', price: 3000, source_purchase_id: preparingRace.purchase.id,
-      } })
+      }) })
       assert.equal(other.status(), 201)
       await route.continue()
     })

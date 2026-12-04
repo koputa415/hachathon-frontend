@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -35,7 +36,7 @@ async function run() {
     const whoResponse = await context.request.post(`${base}/api/auth/register`, { data: { email: `lightbox-${randomBytes(6).toString('hex')}@example.com`, display_name: '拡大表示確認', password: randomBytes(24).toString('base64url') } })
     assert.equal(whoResponse.status(), 201); const who = await whoResponse.json()
     const response = await context.request.post(`${base}/api/items/with-image`, { headers: { Authorization: `Bearer ${who.access_token}` }, multipart: {
-      item: JSON.stringify({ title, description: '画像拡大の検証用です。', category: 'その他', condition: '未使用に近い', price: 2400 }), image: { name: 'large.png', mimeType: 'image/png', buffer: picture() },
+      item: JSON.stringify(await itemFields(context.request, base, { title, description: '画像拡大の検証用です。', category: 'その他', condition: '未使用に近い', price: 2400 })), image: { name: 'large.png', mimeType: 'image/png', buffer: picture() },
     } })
     assert.equal(response.status(), 201); const item = await response.json()
     for (const width of [1280, 375]) {

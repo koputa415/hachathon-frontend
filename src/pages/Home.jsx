@@ -3,27 +3,34 @@ import { Button, ItemCard, LikeButton, LikesFeedback } from '../components/index
 import { listItems } from '../api/items.js'
 import { DiscoveryCard } from '../components/DiscoveryCard.jsx'
 import { HobbyClusterChips } from '../components/HobbyClusterChips.jsx'
-import { useHobbyClusters } from '../hooks/useHobbyClusters.js'
+import { useItemCatalog } from '../hooks/useItemCatalog.js'
 import { itemCardProps } from '../utils/itemPresentation.js'
 import { useRecommendations } from '../hooks/useRecommendations.js'
 import { useItemLikes } from '../hooks/useItemLikes.js'
 import './pages.css'
 import './Home.css'
 
-export default function Home({ onOpenItem, search, onSearch, userId, authStatus, onRequireAuth }) {
-  const catalog = useHobbyClusters()
+function readFilters(search) {
   const params = new URLSearchParams(search)
-  const [filters, setFilters] = useState({ q: params.get('q') || '', category: params.get('category') || '' })
-  const [request, setRequest] = useState({ cursor: null, q: filters.q, category: filters.category })
+  return Object.fromEntries(['q', 'category', 'category_id', 'target_level'].map(key => [key, params.get(key) || '']))
+}
+
+function sameFilters(left, right) {
+  return ['q', 'category', 'category_id', 'target_level'].every(key => left[key] === right[key])
+}
+
+export default function Home({ onOpenItem, search, onSearch, userId, authStatus, onRequireAuth }) {
+  const catalog = useItemCatalog()
+  const [filters, setFilters] = useState(() => readFilters(search))
+  const [request, setRequest] = useState({ cursor: null, ...filters })
   const [syncedSearch, setSyncedSearch] = useState(search)
-  // App が Home を再マウントしなくても、URL（例: #/?category=カメラ）の変更をフォームと一覧に反映する。
+  // App が Home を再マウントしなくても、URL（例: #/?category=クラフト）の変更をフォームと一覧に反映する。
   // 提案（useRecommendations）は userId だけに依存するため、検索の変更では再取得しない。
   if (search !== syncedSearch) {
-    const next = new URLSearchParams(search)
-    const q = next.get('q') || '', category = next.get('category') || ''
+    const next = readFilters(search)
     setSyncedSearch(search)
-    setFilters({ q, category })
-    setRequest((previous) => previous.q === q && previous.category === category ? previous : { cursor: null, q, category })
+    setFilters(next)
+    setRequest(previous => sameFilters(previous, next) ? previous : { cursor: null, ...next })
   }
   const [page, setPage] = useState({ items: [], nextCursor: null, request: null, error: '' })
   const likes = useItemLikes(page.items.map(item => item.id), userId, onRequireAuth)
@@ -65,7 +72,7 @@ export default function Home({ onOpenItem, search, onSearch, userId, authStatus,
           if (catalog.loading || catalog.error) return
           const nextFilters = { ...filters, q: filters.q.trim() }
           // 同じURLでの再検索もDBへ再問い合わせする。
-          if (nextFilters.q === request.q && nextFilters.category === request.category) setRequest({ ...request, cursor: null })
+          if (sameFilters(nextFilters, request)) setRequest({ ...request, cursor: null })
           else onSearch(nextFilters)
         }}>
           <div className="form-field home-search__field">
@@ -74,19 +81,36 @@ export default function Home({ onOpenItem, search, onSearch, userId, authStatus,
               value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} />
           </div>
           <div className="form-field home-search__field">
-            <label htmlFor="items-category">カテゴリで絞り込む</label>
+            <label htmlFor="items-category">趣味クラスタで絞り込む</label>
             <select id="items-category" name="category" value={filters.category}
               disabled={catalog.loading || Boolean(catalog.error)}
-              onChange={(event) => setFilters({ ...filters, category: event.target.value })}>
-              <option value="">すべてのカテゴリ</option>
+              onChange={(event) => setFilters({ ...filters, category: event.target.value, category_id: '' })}>
+              <option value="">すべての趣味クラスタ</option>
               {catalog.clusters.map((cluster) => <option key={cluster.id} value={cluster.name}>{cluster.name}</option>)}
+            </select>
+          </div>
+          <div className="form-field home-search__field">
+            <label htmlFor="items-subcategory">カテゴリで絞り込む</label>
+            <select id="items-subcategory" name="category_id" value={filters.category_id}
+              disabled={catalog.loading || Boolean(catalog.error)} onChange={event => setFilters({ ...filters, category_id: event.target.value })}>
+              <option value="">すべてのカテゴリ</option>
+              {catalog.categories.filter(row => !filters.category || row.cluster_name === filters.category).map(row =>
+                <option key={row.id} value={row.id}>{filters.category ? row.name : `${row.cluster_name} ＞ ${row.name}`}</option>)}
+            </select>
+          </div>
+          <div className="form-field home-search__field">
+            <label htmlFor="items-target-level">対象レベルで絞り込む</label>
+            <select id="items-target-level" name="target_level" value={filters.target_level}
+              disabled={catalog.loading || Boolean(catalog.error)} onChange={event => setFilters({ ...filters, target_level: event.target.value })}>
+              <option value="">すべての対象レベル</option>
+              {catalog.targetLevels.map(level => <option key={level}>{level}</option>)}
             </select>
           </div>
           <div className="page-actions home-search__actions">
             <Button type="submit" disabled={catalog.loading || Boolean(catalog.error)}>検索する</Button>
             <a className="page-link" href="#/" onClick={() => {
-              setFilters({ q: '', category: '' })
-              setRequest({ cursor: null, q: '', category: '' })
+              setFilters(readFilters(''))
+              setRequest({ cursor: null, ...readFilters('') })
             }}>条件をクリア</a>
           </div>
           {catalog.loading && <p className="home-search__note" role="status">カテゴリを読み込んでいます…</p>}
@@ -100,8 +124,8 @@ export default function Home({ onOpenItem, search, onSearch, userId, authStatus,
           <Button variant="secondary" onClick={() => setRequest({ ...request })}>再試行</Button>
         </div>}
         {!loading && !page.error && page.items.length === 0 && page.nextCursor === null && <div className="page-panel page-stack">
-          <p>{request.q || request.category ? '条件に合う商品が見つかりませんでした。' : 'まだ商品が出品されていません。'}</p>
-          {!request.q && !request.category && <a className="page-link" href="#/listing">最初の道具を出品する</a>}
+          <p>{request.q || request.category || request.category_id || request.target_level ? '条件に合う商品が見つかりませんでした。' : 'まだ商品が出品されていません。'}</p>
+          {!request.q && !request.category && !request.category_id && !request.target_level && <a className="page-link" href="#/listing">最初の道具を出品する</a>}
         </div>}
         <LikesFeedback error={likes.error} onRetry={likes.retry} />
         <div className="item-grid" aria-busy={loading}>

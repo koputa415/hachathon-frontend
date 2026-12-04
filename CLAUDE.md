@@ -13,7 +13,7 @@
 ## 核となる体験
 
 - おすすめの核は「その人が好きそうな商品」ではなく、「その人がまだ触れていない、近い趣味（趣味クラスタ）」の提案である。提案には必ず理由を表示する（理由チップ）。
-- 趣味クラスタは5つ：楽器／カメラ／アウトドア／スポーツ／クラフト。
+- 趣味クラスタは4つ：楽器／アウトドア／スポーツ／クラフト。「その他」は受け皿で推薦対象外。カメラの既存マスタは無効化し、推薦や選択肢へ戻さない。
 - 試して合わなければ、購入履歴からワンタップで再出品できるループを用意する（再出品時にGeminiが説明文を再生成する）。
 - この3点（未体験クラスタの提案＋理由表示＋再出品ループ）が既存フリマアプリとの差別化なので、後回しにしたり省略したりしない。
 
@@ -189,12 +189,12 @@ src/components/DiscoveryCard.jsx
 Home.jsx から直接 import される。スタイルは pages/Home.css
 hackathon-frontend
 src/components/HobbyClusterChips.jsx
-推薦対象の5趣味（その他と recommendation_enabled=false を除く）を `#/?category=…` へのカテゴリ絞り込みリンクのチップとして並べる部品
+APIから取得した推薦対象の趣味（その他と recommendation_enabled=false を除く）を `#/?category=…` へのカテゴリ絞り込みリンクのチップとして並べる部品
 入れる：趣味チップの表示。入れない：商品取得処理
 Home.jsx から使われる
 hackathon-frontend
 src/components/HobbyMap.jsx
-マイページの「あなたの趣味マップ」。5つの趣味を、購入した趣味とこれから出会う趣味に分けて `#/?category=…` へのリンクのタイルで並べる表示部品
+マイページの「あなたの趣味マップ」。APIから取得した趣味を、購入した趣味とこれから出会う趣味に分けて `#/?category=…` へのリンクのタイルで並べる表示部品
 入れる：趣味タイルの表示。入れない：購入履歴の取得処理、コーラルの使用
 MyPage.jsx から import される。スタイルは pages/MyPage.css
 hackathon-frontend
@@ -368,3 +368,17 @@ tests/api-errors.test.mjs
 APIの失敗を安全に表示するための回帰テスト
 入れる：通信なしのNode.jsテスト。入れない：本番へのリクエスト
 npm run test:api で実行する
+
+2026-12-04の分類改訂：クラスタ・固定カテゴリは必須、タグは任意。カテゴリ選択肢はAPIから取得し、出品者の自由入力で追加しない。
+
+
+## TX-3 ファイル役割一覧
+
+| パス | 役割 |
+| --- | --- |
+| `src/api/itemCatalog.js` | APIから固定カテゴリと対象レベル・タグ制約を取得・検証する |
+| `src/hooks/useItemCatalog.js` | クラスタとカテゴリ・入力選択肢をまとめて取得し、再取得・中断を管理する |
+| `src/utils/itemTags.js` | カンマ・読点・改行で区切った任意タグを整形する純粋関数 |
+| `tests/itemFixtures.cjs` | 分離環境のe2eでマスタIDを取得し、カテゴリ選択を補助する |
+| `tests/classification.e2e.cjs` | 実DBの連動選択・タグと対象レベル保存・AND検索・再読み込み・再出品を確認する |
+| `docs/listing-categories.md` | 分類入力・検索の使い方とバックエンド移行を含む反映順 |

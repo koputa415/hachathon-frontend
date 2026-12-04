@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -36,9 +37,9 @@ async function run() {
     return { ...await response.json(), email }
   }
   async function item(who, index) {
-    const response = await context.request.post(`${base}/api/items`, { headers: auth(who), data: {
+    const response = await context.request.post(`${base}/api/items`, { headers: auth(who), data: await itemFields(context.request, base, {
       title: `いいね確認${index}-${suffix}`, description: 'いいねのブラウザ確認用です。', category: 'その他', condition: '未使用に近い', price: 2000 + index,
-    } })
+    }) })
     assert.equal(response.status(), 201)
     return response.json()
   }

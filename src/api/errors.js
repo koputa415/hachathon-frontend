@@ -85,9 +85,9 @@ export async function readApiError(response, path, method = 'GET') {
     if (response.status === 422) {
       try {
         const data = await response.json()
-        const allowed = ['title', 'description', 'category', 'condition', 'price', 'image']
+        const allowed = ['title', 'description', 'category', 'category_id', 'tags', 'target_level', 'condition', 'price', 'image']
         issues = Array.isArray(data.detail) ? data.detail.flatMap((entry) => {
-          const field = entry.loc?.at(-1)
+          const field = Array.isArray(entry.loc) ? entry.loc.find(part => allowed.includes(part)) : undefined
           return allowed.includes(field) && typeof entry.type === 'string' ? [{ field, type: entry.type }] : []
         }) : []
       } catch { /* 検証形式以外の本文は表示しない。 */ }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, StatusBadge, HobbyIntroCard, LikeButton, LikesFeedback, ImageLightbox } from '../components/index.js'
 import { useItem } from '../hooks/useItem.js'
+import { useItemCatalog } from '../hooks/useItemCatalog.js'
 import { useHobbyIntroduction } from '../hooks/useHobbyIntroduction.js'
 import { useItemLikes } from '../hooks/useItemLikes.js'
 import { formatPrice } from '../utils/format.js'
@@ -9,6 +10,8 @@ import './ItemDetail.css'
 
 export default function ItemDetail({ itemId, userId, onPurchase, onRequireAuth }) {
   const { item, loading, error, notFound, retry } = useItem(itemId)
+  const catalog = useItemCatalog()
+  const categoryName = catalog.categories.find(row => row.id === item?.category_id)?.name
   const likes = useItemLikes(item ? [item.id] : [], userId, onRequireAuth)
   const introduction = useHobbyIntroduction(itemId, item?.category)
   const [zoomed, setZoomed] = useState(false)
@@ -61,6 +64,9 @@ export default function ItemDetail({ itemId, userId, onPurchase, onRequireAuth }
           <HobbyIntroCard category={item.category} {...introduction} onRetry={introduction.retry} />
           <dl className="detail-facts">
             <div><dt>趣味</dt><dd>{item.category}</dd></div>
+            <div><dt>カテゴリ</dt><dd>{item.category_id === null ? '未設定（以前の出品）' : categoryName || (catalog.loading ? '読み込み中…' : 'カテゴリ情報を取得できませんでした')}</dd></div>
+            <div><dt>対象レベル</dt><dd>{item.target_level || '指定なし'}</dd></div>
+            <div><dt>タグ</dt><dd>{item.tags.length ? item.tags.join('、') : 'なし'}</dd></div>
             <div><dt>商品の状態</dt><dd>{item.condition}</dd></div>
           </dl>
           <p className="detail-number">商品番号 {item.id}</p>

@@ -127,7 +127,7 @@
   font-weight: 700;
 }
 
-/* 5つの趣味チップ（ティール系の補助色。コーラルは使わない） */
+/* APIから取得した趣味チップ（ティール系の補助色。コーラルは使わない） */
 .hobby-chips { display: grid; gap: var(--space-2); }
 .hobby-chips__title {
   margin: 0;
@@ -160,14 +160,14 @@
   background: var(--color-ai-surface);
 }
 
-/* 検索フォーム：PC は1行、モバイルは縦積み。 */
+/* 検索フォーム：PC は2列、モバイルは縦積み。 */
 .home-search {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--space-3);
 }
-.home-search__actions { align-self: end; align-items: center; }
+.home-search__actions { grid-column: 1 / -1; align-self: end; align-items: center; }
 .home-search__note { grid-column: 1 / -1; }
 
 /* 商品一覧のスケルトン */

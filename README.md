@@ -513,3 +513,17 @@ MYPAGE_E2E_BASE_URL=http://localhost:5182 MYPAGE_E2E_ALLOW_WRITES=1 npm run test
 購入履歴の24件表示と100件集計は同じページ取得・検証を使います。
 
 エラー変換の回帰確認：`npm run test:api`。通信・本番データを使わずに実行できます。
+
+
+## TX-3 ファイル役割一覧
+
+| パス | 役割 |
+| --- | --- |
+| `src/api/itemCatalog.js` | APIから固定カテゴリと対象レベル・タグ制約を取得・検証する |
+| `src/hooks/useItemCatalog.js` | クラスタとカテゴリ・入力選択肢をまとめて取得し、再取得・中断を管理する |
+| `src/utils/itemTags.js` | カンマ・読点・改行で区切った任意タグを整形する純粋関数 |
+| `tests/itemFixtures.cjs` | 分離環境のe2eでマスタIDを取得し、カテゴリ選択を補助する |
+| `tests/classification.e2e.cjs` | 実DBの連動選択・タグと対象レベル保存・AND検索・再読み込み・再出品を確認する |
+| `docs/listing-categories.md` | 分類入力・検索の使い方とバックエンド移行を含む反映順 |
+
+TX-3の使い方・検証・反映順は [分類入力と検索](docs/listing-categories.md) を参照。新しいe2eは `npm run test:classification`。ローカルの12系統が成功。本番反映には先にバックエンドの追加列移行が必要。

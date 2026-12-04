@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -49,9 +50,9 @@ async function run() {
     } })
     assert.equal(fixtureAccountResponse.status(), 201)
     const fixtureAccount = await fixtureAccountResponse.json()
-    const fixtureItemResponse = await context.request.post(`${base}/api/items`, { data: {
-      title: `認証導線用カメラ-${suffix}`, description: '認証テスト用の出品です。', category: 'カメラ', condition: '未使用に近い', price: 12000,
-    }, headers: { Authorization: `Bearer ${fixtureAccount.access_token}` } })
+    const fixtureItemResponse = await context.request.post(`${base}/api/items`, { data: await itemFields(context.request, base, {
+      title: `認証導線用クラフト-${suffix}`, description: '認証テスト用の出品です。', category: 'クラフト', condition: '未使用に近い', price: 12000,
+    }), headers: { Authorization: `Bearer ${fixtureAccount.access_token}` } })
     assert.equal(fixtureItemResponse.status(), 201)
     const fixtureItem = await fixtureItemResponse.json()
     await page.goto(`${base}/#/`)

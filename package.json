@@ -23,7 +23,8 @@
     "test:lightbox": "node tests/lightbox.e2e.cjs",
     "test:catalog": "node tests/catalog-status.e2e.cjs",
     "test:mypage": "node tests/mypage.e2e.cjs",
-    "test:api": "node --test tests/api-errors.test.mjs"
+    "test:api": "node --test tests/api-errors.test.mjs",
+    "test:classification": "node tests/classification.e2e.cjs"
   },
   "dependencies": {
     "react": "^19.3.1",

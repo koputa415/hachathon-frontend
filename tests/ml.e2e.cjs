@@ -1,3 +1,4 @@
+const { itemFields, chooseListingCategory } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -27,10 +28,10 @@ async function run() {
     return { ...await response.json(), email }
   }
   async function item(who, category) {
-    const response = await context.request.post(`${base}/api/items`, { headers: authorization(who), data: {
+    const response = await context.request.post(`${base}/api/items`, { headers: authorization(who), data: await itemFields(context.request, base, {
       title: `${category}の道具-${suffix}`, description: 'ML表示接続の確認用です。', category,
       condition: '目立った傷や汚れなし', price: 2500,
-    } })
+    }) })
     assert.equal(response.status(), 201)
     return response.json()
   }
@@ -45,7 +46,7 @@ async function run() {
   const priceBox = page.getByRole('region', { name: 'AIによる表示価格の予測', exact: true })
   async function priceInputs(category = 'その他') {
     await page.getByLabel('商品名', { exact: true }).fill(`画像付きの道具-${suffix}`)
-    await page.getByLabel('カテゴリ（趣味）', { exact: true }).selectOption(category)
+    await chooseListingCategory(page, category)
     await page.getByLabel('商品の状態', { exact: true }).selectOption('目立った傷や汚れなし')
   }
   try {
@@ -100,13 +101,13 @@ async function run() {
     assert.equal(count, before)
     checks.push('その他でも実モデルの円予測を表示し、手入力価格を保持。価格自体はモデル入力に含めない')
     const corePrediction = page.waitForResponse(response => response.url().endsWith('/api/ml/price-prediction') && response.status() === 200)
-    await page.getByLabel('カテゴリ（趣味）', { exact: true }).selectOption('楽器')
+    await chooseListingCategory(page, '楽器')
     assert.equal((await (await corePrediction).json()).calibration_seed_count, 2)
     await priceBox.locator('strong').waitFor()
     checks.push('5趣味側では趣味別のシード分布で較正した予測を表示')
 
     await page.route('**/api/ml/price-prediction', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
-    await page.getByLabel('カテゴリ（趣味）', { exact: true }).selectOption('その他')
+    await chooseListingCategory(page, 'その他')
     await priceBox.getByText('予測価格を取得できませんでした。', { exact: false }).waitFor()
     assert.equal(await page.locator('form').getByRole('button', { name: '出品する', exact: true }).isDisabled(), false)
     await page.unroute('**/api/ml/price-prediction')

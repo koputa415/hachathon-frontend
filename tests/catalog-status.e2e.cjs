@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -21,7 +22,7 @@ async function run() {
   try {
     const seller = await identity('catalog-seller'), buyer = await identity('catalog-buyer'), items = []
     for (let i = 0; i < 25; i++) {
-      const r = await context.request.post(`${base}/api/items`, { headers: auth(seller), data: { title: `状態確認-${suffix}-${i}`, description: '売却済みページを越えた表示確認。', category: 'その他', condition: '未使用に近い', price: 1000+i } }); assert.equal(r.status(), 201); items.push(await r.json())
+      const r = await context.request.post(`${base}/api/items`, { headers: auth(seller), data: await itemFields(context.request, base, { title: `状態確認-${suffix}-${i}`, description: '売却済みページを越えた表示確認。', category: 'その他', condition: '未使用に近い', price: 1000+i }) }); assert.equal(r.status(), 201); items.push(await r.json())
     }
     for (const item of items.slice(1)) {
       const r = await context.request.post(`${base}/api/purchases`, { headers: auth(buyer), data: { item_id: item.id } }); assert.equal(r.status(), 201)

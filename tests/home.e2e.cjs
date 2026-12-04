@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -6,7 +7,7 @@ const { chromium } = require('playwright')
 const base = process.env.HOME_E2E_BASE_URL || 'http://localhost:5182'
 if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname) || process.env.HOME_E2E_ALLOW_WRITES !== '1') throw new Error('Use a local disposable DB with HOME_E2E_ALLOW_WRITES=1')
 const output = process.env.HOME_E2E_OUTPUT_DIR || path.resolve('test-results/home')
-const categories = ['楽器', 'カメラ', 'アウトドア', 'スポーツ', 'クラフト']
+const categories = ['楽器', 'アウトドア', 'スポーツ', 'クラフト']
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGPUCKhgYGBgYGBgYoABABDMAPTRO+Z7AAAAAElFTkSuQmCC', 'base64')
 
 async function run() {
@@ -28,7 +29,7 @@ async function run() {
   }
   async function item(who, category) {
     const response = await context.request.post(`${base}/api/items/with-image`, { headers: headers(who), multipart: {
-      item: JSON.stringify({ title: `${category}を気軽に始める道具セット-${suffix}`, description: '画面とAPIの接続を確認するための検証データです。', category, condition: '未使用に近い', price: 12345 }),
+      item: JSON.stringify(await itemFields(context.request, base, { title: `${category}を気軽に始める道具セット-${suffix}`, description: '画面とAPIの接続を確認するための検証データです。', category, condition: '未使用に近い', price: 12345 })),
       image: { name: 'fixture.png', mimeType: 'image/png', buffer: png },
     } })
     assert.equal(response.status(), 201)
@@ -63,15 +64,15 @@ async function run() {
     assert.notEqual(appearance.price, appearance.chip)
     assert.notEqual(appearance.chipText, appearance.chip)
     checks.push('実際の出品・本人履歴からの推薦に商品名・画像・理由チップ・価格が表示され、コーラルを限定して使用する')
-    const chips = page.getByRole('navigation', { name: '5つの趣味からさがす', exact: true })
+    const chips = page.getByRole('navigation', { name: `${categories.length}つの趣味からさがす`, exact: true })
     assert.deepEqual((await chips.getByRole('link').allTextContents()).sort(), [...categories].sort())
     let recommendations = 0
     page.on('request', request => { if (request.url().endsWith('/api/recommendations')) recommendations += 1 })
-    await chips.getByRole('link', { name: 'カメラ', exact: true }).click()
-    await page.waitForFunction(() => document.querySelector('#items-category')?.value === 'カメラ')
+    await chips.getByRole('link', { name: 'クラフト', exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('#items-category')?.value === 'クラフト')
     await page.waitForFunction(() => document.querySelector('.item-grid[aria-busy="false"] .ui-item-card'))
-    assert.equal(await chips.getByRole('link', { name: 'カメラ', exact: true }).getAttribute('aria-current'), 'page')
-    assert.ok((await page.locator('.item-grid .ui-item-card').allTextContents()).every(text => text.includes('カメラ')))
+    assert.equal(await chips.getByRole('link', { name: 'クラフト', exact: true }).getAttribute('aria-current'), 'page')
+    assert.ok((await page.locator('.item-grid .ui-item-card').allTextContents()).every(text => text.includes('クラフト')))
     await discovery.getByText(expected.item.title, { exact: true }).waitFor()
     assert.equal(recommendations, 0)
     await page.goBack()

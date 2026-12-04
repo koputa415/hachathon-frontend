@@ -82,10 +82,12 @@ export default function App() {
   } else if (path === '#/') {
     currentId = 'home'
     content = <Home key={`home-${auth.user?.id || 'guest'}`} userId={auth.user?.id} authStatus={auth.status} onRequireAuth={(id) => requireAuth(`#/items/${id}`)} search={route.split('?')[1] || ''}
-      onSearch={({ q, category }) => {
+      onSearch={({ q, category, category_id, target_level }) => {
         const query = new URLSearchParams()
         if (q) query.set('q', q)
         if (category) query.set('category', category)
+        if (category_id) query.set('category_id', category_id)
+        if (target_level) query.set('target_level', target_level)
         navigate(query.size ? `#/?${query}` : '#/')
       }} onOpenItem={(id) => navigate(`#/items/${id}`)} />
   } else if (path === '#/mypage') {

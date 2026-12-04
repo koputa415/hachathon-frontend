@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -43,9 +44,9 @@ async function run() {
     const fields = { title: `${name}-${suffix}`, description: 'ブラウザの購入フロー確認用です。', category: 'その他', condition: '未使用に近い', price }
     const response = withImage
       ? await context.request.post(`${base}/api/items/with-image`, { headers: auth(who), multipart: {
-        item: JSON.stringify(fields), image: { name: 'item.png', mimeType: 'image/png', buffer: png },
+        item: JSON.stringify(await itemFields(context.request, base, fields)), image: { name: 'item.png', mimeType: 'image/png', buffer: png },
       } })
-      : await context.request.post(`${base}/api/items`, { headers: auth(who), data: fields })
+      : await context.request.post(`${base}/api/items`, { headers: auth(who), data: await itemFields(context.request, base, fields )})
     assert.equal(response.status(), 201)
     return response.json()
   }

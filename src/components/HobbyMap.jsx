@@ -1,7 +1,7 @@
 import { Button } from './Button.jsx'
 
 /**
- * マイページの「あなたの趣味マップ」。5つの趣味（その他と recommendation_enabled=false を除く）を、
+ * マイページの「あなたの趣味マップ」。APIから取得した趣味（その他と recommendation_enabled=false を除く）を、
  * 購入した趣味／これから出会う趣味に分けてカテゴリ絞り込みリンクとして並べる。表示だけを担う。
  * purchasedNames は親が購入履歴の商品カテゴリから作った Set。
  */

@@ -1,3 +1,4 @@
+const { itemFields } = require('./itemFixtures.cjs')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -24,7 +25,7 @@ async function run() {
     assert.equal(registered.status(), 201)
     const who = await registered.json()
     const uploaded = await context.request.post(`${base}/api/items/with-image`, { headers: { Authorization: `Bearer ${who.access_token}` }, multipart: {
-      item: JSON.stringify(fields), image: { name: 'image.png', mimeType: 'image/png', buffer: png },
+      item: JSON.stringify(await itemFields(context.request, base, fields)), image: { name: 'image.png', mimeType: 'image/png', buffer: png },
     } })
     assert.equal(uploaded.status(), 201)
     const item = await uploaded.json()
