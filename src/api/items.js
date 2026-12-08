@@ -44,7 +44,7 @@ export function readItem(item) {
     || (item.tags != null && (!Array.isArray(item.tags) || item.tags.some(tag => typeof tag !== 'string')))
     || (item.target_level != null && typeof item.target_level !== 'string')
     || !Number.isSafeInteger(item.seller_id) || item.seller_id <= 0
-    || !['available', 'sold'].includes(item.status)
+    || !['available', 'sold', 'cancelled'].includes(item.status)
     || !Number.isSafeInteger(item.price) || item.price < 1
     || (item.image_path !== null && item.image_path !== `/items/${item.id}/image`)) {
     throw new ApiError(0, '商品データを確認できませんでした。もう一度お試しください。')
@@ -52,7 +52,7 @@ export function readItem(item) {
   return { ...item, category_id: item.category_id ?? null, tags: item.tags ?? [], target_level: item.target_level ?? null, imageUrl: item.image_path ? imageUrl(item.image_path, import.meta.env.VITE_ITEM_IMAGE_BASE_URL, apiUrl(item.image_path)) : null }
 }
 
-// 売却済みは一覧に出さない。バックエンドに状態フィルタが無い間の暫定として、
+// 売却済み・取消済みは一覧に出さない。バックエンドに状態フィルタが無い間の暫定として、
 // 取得したページから売却済みを除く。全件が売却済みでカーソルが残る場合は、
 // 上限（MAX_SKIP_PAGES）まで次ページを続けて取得し、一覧が空に見えないようにする。
 const MAX_SKIP_PAGES = 5
@@ -74,14 +74,39 @@ async function fetchItemsPage(cursor, signal, filters) {
 
 export async function listItems(cursor, signal, filters = {}) {
   let page = await fetchItemsPage(cursor, signal, filters)
-  let items = page.items.filter((item) => item.status !== 'sold')
+  let items = page.items.filter((item) => item.status === 'available')
   for (let skipped = 0; items.length === 0 && page.nextCursor !== null && skipped < MAX_SKIP_PAGES; skipped += 1) {
     page = await fetchItemsPage(page.nextCursor, signal, filters)
-    items = page.items.filter((item) => item.status !== 'sold')
+    items = page.items.filter((item) => item.status === 'available')
   }
   return { items, nextCursor: page.nextCursor }
 }
 
 export async function getItem(id, signal) {
   return readItem(await apiRequest(`/items/${encodeURIComponent(id)}`, { signal }))
+}
+
+
+export async function cancelItem(id, signal) {
+  try {
+    const item = readItem(await authenticatedRequest(`/items/${encodeURIComponent(id)}/cancel`, { method: 'POST', signal }))
+    if (item.id !== Number(id) || item.status !== 'cancelled') throw new ApiError(0, 'Invalid cancellation response')
+    return item
+  } catch (error) {
+    if (error.name !== 'AbortError' && (!error.status || error.status >= 500)) {
+      throw new ApiError(error.status || 0, '取り消し結果を確認できませんでした。商品を再確認してください。')
+    }
+    throw error
+  }
+}
+
+export async function listMyItems(cursor, signal) {
+  const query = new URLSearchParams({ limit: '24' })
+  if (cursor !== null) query.set('before_id', String(cursor))
+  const page = await authenticatedRequest(`/items/mine?${query}`, { signal })
+  if (!page || !Array.isArray(page.items)
+    || (page.next_cursor !== null && (!Number.isSafeInteger(page.next_cursor) || page.next_cursor <= 0))) {
+    throw new ApiError(0, '自分の出品を確認できませんでした。もう一度お試しください。')
+  }
+  return { items: page.items.map(readItem), nextCursor: page.next_cursor }
 }

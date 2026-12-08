@@ -98,3 +98,17 @@ test('read failures and mutation failures retain their operation-specific guidan
     assert.doesNotMatch(error.message, /private-server-text/)
   }
 })
+
+
+test('listing cancellation failures stay distinct and never reveal server details', async () => {
+  const forbidden = await readApiError(response(403), '/items/12/cancel', 'POST')
+  assert.match(forbidden.message, /出品者本人/)
+  const sold = await readApiError(response(409), '/items/12/cancel', 'POST')
+  assert.match(sold.message, /売却済み/)
+  const unknown = await readApiError(response(503, { detail: 'private SQL password' }), '/items/12/cancel', 'POST')
+  assert.match(unknown.message, /取り消し結果を確認できません/)
+  assert.ok(!unknown.message.includes('private'))
+  const cancelled = await readApiError(response(409, { detail: { code: 'item_unavailable' } }), '/purchases', 'POST')
+  assert.match(cancelled.message, /出品が取り消された/)
+  assert.equal((await readApiError(response(401), '/items/mine?limit=24')).message, SESSION_EXPIRED_MESSAGE)
+})

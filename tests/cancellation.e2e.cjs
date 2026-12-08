@@ -1,0 +1,137 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs/promises')
+const path = require('node:path')
+const { randomBytes } = require('node:crypto')
+const { chromium } = require('playwright')
+const base = process.env.CANCELLATION_E2E_BASE_URL || 'http://127.0.0.1:5185'
+if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname) || process.env.CANCELLATION_E2E_ALLOW_WRITES !== '1') {
+  throw new Error('Cancellation tests require a local frontend, disposable DB, and explicit write permission')
+}
+const output = process.env.CANCELLATION_E2E_OUTPUT_DIR || path.resolve('test-results/cancellation')
+const suffix = randomBytes(6).toString('hex')
+const password = randomBytes(24).toString('base64url')
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGPUCKhgYGBgYGBgYoABABDMAPTRO+Z7AAAAAElFTkSuQmCC', 'base64')
+async function run() {
+  await fs.mkdir(output, { recursive: true })
+  const browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } })
+  const page = await context.newPage()
+  page.setDefaultTimeout(15000)
+  const checks = [], errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  const api = context.request
+  async function identity(role) {
+    const email = `cancel-${role}-${suffix}@example.com`
+    const response = await api.post(`${base}/api/auth/register`, { data: { email, display_name: role, password } })
+    assert.equal(response.status(), 201)
+    return { email, ...(await response.json()) }
+  }
+  const auth = who => ({ Authorization: `Bearer ${who.access_token}` })
+  async function login(target, who) {
+    await target.getByLabel('メールアドレス', { exact: true }).fill(who.email)
+    await target.getByLabel('パスワード', { exact: true }).fill(password)
+    await target.getByRole('button', { name: 'ログインして続ける', exact: true }).click()
+  }
+  try {
+    const seller = await identity('seller'), buyer = await identity('buyer')
+    const categories = await (await api.get(`${base}/api/hobby-categories?cluster=${encodeURIComponent('楽器')}`)).json()
+    async function listing(who, name) {
+      const response = await api.post(`${base}/api/items/with-image`, { headers: auth(who), multipart: {
+        item: JSON.stringify({ title: `${name}-${suffix}`, description: '分離環境の取消確認です。', category: '楽器', category_id: categories[0].id, tags: ['確認'], target_level: '初心者向け', condition: '未使用に近い', price: 1500 }),
+        image: { name: 'local.png', mimeType: 'image/png', buffer: png },
+      } })
+      assert.equal(response.status(), 201)
+      return response.json()
+    }
+    const item = await listing(seller, '取消確認')
+    const sold = await listing(seller, '売却済み確認')
+    const foreign = await listing(buyer, '他人の出品確認')
+    assert.equal((await api.post(`${base}/api/purchases`, { headers: auth(buyer), data: { item_id: sold.id } })).status(), 201)
+    const beforeImage = await (await api.get(`${base}/api/items/${item.id}/image`)).body()
+    await page.goto(`${base}/#/mypage`)
+    await login(page, seller)
+    const own = page.getByRole('region', { name: '自分の出品', exact: true })
+    await own.getByRole('link', { name: item.title, exact: true }).waitFor()
+    assert.equal(await own.getByRole('link', { name: foreign.title, exact: true }).count(), 0)
+    await own.getByRole('link', { name: item.title, exact: true }).click()
+    const trigger = () => page.getByRole('button', { name: '出品を取り消す', exact: true })
+    const confirm = () => page.getByRole('button', { name: '取り消しを確定する', exact: true })
+    await trigger().click()
+    for (const width of [375, 1280]) {
+      await page.setViewportSize({ width, height: 1000 })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await page.screenshot({ path: path.join(output, `confirm-${width}.png`), fullPage: true })
+    }
+    let posts = 0
+    page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith(`/items/${item.id}/cancel`)) posts++ })
+    await page.getByRole('button', { name: '戻る', exact: true }).click()
+    assert.equal(posts, 0)
+    assert.equal((await (await api.get(`${base}/api/items/${item.id}`)).json()).status, 'available')
+    checks.push('本人の出品だけを表示し、取消の確認を戻っても変更しない。375px/1280pxの確認画面で横はみ出しなし')
+    await trigger().click()
+    await page.route(`**/api/items/${item.id}/cancel`, async route => {
+      await new Promise(resolve => setTimeout(resolve, 300)); await route.continue()
+    })
+    await confirm().evaluate(button => { button.click(); button.click() })
+    await page.getByText('出品を取り消しました。この商品は購入できません。', { exact: true }).waitFor()
+    assert.equal(posts, 1)
+    await page.unroute(`**/api/items/${item.id}/cancel`)
+    assert.equal((await (await api.get(`${base}/api/items/${item.id}`)).json()).status, 'cancelled')
+    assert.deepEqual(await (await api.get(`${base}/api/items/${item.id}/image`)).body(), beforeImage)
+    await page.reload()
+    await page.getByText('この商品は出品が取り消されています。', { exact: true }).waitFor()
+    assert.equal(await trigger().count(), 0)
+    assert.equal(await page.getByRole('button', { name: '購入手続きへ', exact: true }).count(), 0)
+    await page.goto(`${base}/#/?q=${encodeURIComponent(item.title)}`)
+    await page.getByText('条件に合う商品が見つかりませんでした。', { exact: true }).waitFor()
+    await page.goto(`${base}/#/mypage`)
+    await own.getByRole('link', { name: item.title, exact: true }).waitFor()
+    await own.getByText('出品取消済み', { exact: true }).waitFor()
+    await page.setViewportSize({ width: 375, height: 1000 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.screenshot({ path: path.join(output, 'my-listings-375.png'), fullPage: true })
+    checks.push('二重送信を抑止し、実APIで取消が保存される。再読み込み後も購入不可、ホームから除外、本人の一覧と画像は保持')
+    await page.goto(`${base}/#/items/${sold.id}`)
+    await page.getByText('この商品は売却済みです。', { exact: true }).waitFor()
+    assert.equal(await trigger().count(), 0)
+    const buyerContext = await browser.newContext()
+    const other = await buyerContext.newPage()
+    other.setDefaultTimeout(15000)
+    await other.goto(`${base}/#/items/${item.id}/purchase`)
+    await login(other, buyer)
+    await other.getByText('この商品は出品が取り消されたため購入できません。', { exact: true }).waitFor()
+    assert.equal(await other.getByRole('button', { name: '購入を確定する', exact: true }).isDisabled(), true)
+    await other.goto(`${base}/#/items/${foreign.id}`)
+    await other.getByRole('heading', { name: foreign.title, exact: true }).waitFor()
+    await page.goto(`${base}/#/items/${foreign.id}`)
+    await page.getByRole('heading', { name: foreign.title, exact: true }).waitFor()
+    assert.equal(await trigger().count(), 0)
+    checks.push('売却済み・他人の商品には取消ボタンがなく、取消済み商品の購入URLでも購入できない')
+    const racing = await listing(seller, '購入競合確認')
+    await page.goto(`${base}/#/items/${racing.id}`)
+    await trigger().click()
+    assert.equal((await api.post(`${base}/api/purchases`, { headers: auth(buyer), data: { item_id: racing.id } })).status(), 201)
+    await confirm().click()
+    await page.getByRole('alert').getByText(/売却済みのため取り消せません/).waitFor()
+    await page.getByText('この商品は売却済みです。', { exact: true }).waitFor()
+    checks.push('確認中に別の人が購入した場合は409を表示し、取消成功として扱わない')
+    const lost = await listing(seller, '応答消失確認')
+    await page.goto(`${base}/#/items/${lost.id}`)
+    await trigger().click()
+    await page.route(`**/api/items/${lost.id}/cancel`, async route => {
+      const saved = await route.fetch(); assert.equal(saved.status(), 200); await route.abort('failed')
+    })
+    await confirm().click()
+    await page.getByRole('alert').getByText('取り消し結果を確認できませんでした。商品を再確認してください。', { exact: true }).waitFor()
+    await page.unroute(`**/api/items/${lost.id}/cancel`)
+    await page.getByRole('button', { name: '商品を再確認', exact: true }).click()
+    await page.getByText('この商品は出品が取り消されています。', { exact: true }).waitFor()
+    checks.push('確定後の応答消失では成功と断定せず、自動再送せず、商品再確認で保存済みの取消を表示する')
+    await buyerContext.close()
+    assert.deepEqual(errors, [])
+    const result = { passed: true, checks, runtimeErrors: errors, backend: 'Real local FastAPI/PostgreSQL/GCS emulator; delays and response-loss only are intercepted' }
+    await fs.writeFile(path.join(output, 'verification.json'), JSON.stringify(result, null, 2))
+    console.log(JSON.stringify(result, null, 2))
+  } finally { await browser.close() }
+}
+run().catch(error => { console.error(error); process.exitCode = 1 })

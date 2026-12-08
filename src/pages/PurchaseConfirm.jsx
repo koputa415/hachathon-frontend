@@ -60,6 +60,7 @@ export default function PurchaseConfirm({ itemId, userId, onRequireAuth, onCompl
         <strong className="purchase-amount__value">{formatPrice(item.price)}</strong>
       </div>
       <p className="purchase-reassure">合わなければ購入履歴からワンタップで再出品できます。</p>
+      {item.status === 'cancelled' && <p className="page-notice">この商品は出品が取り消されたため購入できません。</p>}
       {item.status === 'sold' && <p className="page-notice">この商品は売却済みのため購入できません。</p>}
       {item.seller_id === userId && <p className="page-notice">自分が出品した商品は購入できません。</p>}
       {failure && <div className="page-error page-stack" role="alert">

@@ -58,6 +58,14 @@ export async function readApiError(response, path, method = 'GET') {
     return new ApiError(response.status, message)
   }
   if (path.startsWith('/purchases')) {
+    if (response.status === 409) {
+      try {
+        const data = await response.json()
+        if (data?.detail?.code === 'item_unavailable') {
+          return new ApiError(409, 'この商品は出品が取り消されたため購入できません。')
+        }
+      } catch { /* 既知コード以外の本文は表示しない。 */ }
+    }
     const message = response.status === 401 ? SESSION_EXPIRED_MESSAGE
       : response.status === 403 ? '自分が出品した商品は購入できません。'
       : response.status === 409 ? 'この商品は売却済みです。購入履歴も確認してください。'
@@ -66,6 +74,18 @@ export async function readApiError(response, path, method = 'GET') {
       : method === 'GET' ? '購入記録を取得できませんでした。時間をおいて、もう一度お試しください。'
       : '購入結果を確認できませんでした。購入履歴を確認してください。'
     return new ApiError(response.status, message)
+  }
+  if (/^\/items\/[1-9]\d*\/cancel$/.test(path)) {
+    const message = response.status === 401 ? SESSION_EXPIRED_MESSAGE
+      : response.status === 403 ? '出品を取り消せるのは出品者本人だけです。'
+      : response.status === 404 ? '商品が見つかりません。'
+      : response.status === 409 ? 'この商品は売却済みのため取り消せません。商品を再確認してください。'
+      : '取り消し結果を確認できませんでした。商品を再確認してください。'
+    return new ApiError(response.status, message)
+  }
+  if (path.startsWith('/items/mine')) {
+    return new ApiError(response.status, response.status === 401 ? SESSION_EXPIRED_MESSAGE
+      : '自分の出品を取得できませんでした。もう一度お試しください。')
   }
   if (path.startsWith('/items')) {
     if (method === 'GET') {

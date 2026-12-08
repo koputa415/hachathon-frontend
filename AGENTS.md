@@ -382,3 +382,12 @@ npm run test:api で実行する
 | `tests/itemFixtures.cjs` | 分離環境のe2eでマスタIDを取得し、カテゴリ選択を補助する |
 | `tests/classification.e2e.cjs` | 実DBの連動選択・タグと対象レベル保存・AND検索・再読み込み・再出品を確認する |
 | `docs/listing-categories.md` | 分類入力・検索の使い方とバックエンド移行を含む反映順 |
+
+## 出品取消のファイル役割
+
+| リポジトリ | パス | 役割 |
+| --- | --- | --- |
+| backend | `cd/scripts/migrate_item_cancellations.py` | 行を保持して販売状態の制約に取消済みを追加する再実行可能な移行 |
+| backend | `cd/tests/test_item_cancellation.py` | 本人認証・取消と購入の排他・履歴保持・移行を分離DBで確認 |
+| frontend | `src/components/OwnListings.jsx` | 本人の出品一覧と販売・取消状態をマイページで表示 |
+| frontend | `tests/cancellation.e2e.cjs` | ローカル専用の取消確認・再読み込み・購入拒否を確認 |
