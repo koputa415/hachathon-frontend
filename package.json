@@ -25,7 +25,8 @@
     "test:mypage": "node tests/mypage.e2e.cjs",
     "test:api": "node --test tests/api-errors.test.mjs",
     "test:classification": "node tests/classification.e2e.cjs",
-    "test:cancellation": "node tests/cancellation.e2e.cjs"
+    "test:cancellation": "node tests/cancellation.e2e.cjs",
+    "test:price": "node --test tests/price-prediction.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
