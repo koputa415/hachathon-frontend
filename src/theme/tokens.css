@@ -1,14 +1,44 @@
 /* 第0部のデザイン決定。全画面で読み込み済み。色・角丸・余白・文字・影はここを経由して使う。 */
 :root {
-  /* 白とグレーを基調とする共通パレット。 */
-  --color-white: #FFFFFF;
-  --color-gray-50: #F8FAFC;
-  --color-gray-100: #F1F5F9;
-  --color-gray-200: #E2E8F0;
-  --color-gray-500: #64748B;
-  --color-gray-600: #475569;
-  --color-gray-900: #0F172A;
+  /* ── 配色の方針 ──────────────────────────────────────────────
+     ブランドカラーは「薄紫（ラベンダー）」の1色だけ。同じ色相（約255°）の濃淡で
+     画面の大半を表現し、追加色は次の2色に限る。
+       1. アクセント（ピーチ）：「まだ知らない趣味」の目玉カードだけで使う。
+       2. デンジャー（赤）　　：エラーと入力不備だけで使う。
+     成功・AI・案内・選択状態・バッジ・趣味チップはすべてブランドの濃淡で表す。
+     グレーはブランドに寄せたわずかに紫みのニュートラルで、追加色に数えない。
+     コンポーネントは下の「意味のトークン」だけを使い、原色トークンは直接使わない。 */
 
+  /* ブランド（薄紫）。50〜300 は面・枠に使う「薄紫」そのもの。
+     500 は装飾線・アイコン、600 は白文字ボタンとリンク（白地で 5.9:1）、
+     700 はホバーと薄紫の面に載せる文字（brand-100 上で 7.1:1）。 */
+  --color-brand-50: #F7F4FE;
+  --color-brand-100: #EFE9FC;
+  --color-brand-200: #DED3F8;
+  --color-brand-300: #C4B2F1; /* 基準の薄紫（ファビコン・theme-color） */
+  --color-brand-500: #9177DB;
+  --color-brand-600: #6B4FC8;
+  --color-brand-700: #5338A8;
+
+  /* 追加色1：アクセント（ピーチ）。目玉カードの上部ライン・チップ・CTA 専用。
+     白文字ではコントラスト不足のため、上に載せる文字は濃いグレー（8.2:1）。 */
+  --color-accent-400: #FF9B71;
+
+  /* 追加色2：デンジャー（赤）。エラー表示専用。ピーチと混同しないよう赤紫寄りにする。 */
+  --color-danger-50: #FEF2F3;
+  --color-danger-300: #F5A3AB;
+  --color-danger-600: #D12F3B;
+
+  /* ニュートラル（わずかに紫みのグレー）。背景・面・枠線・文字に使う。 */
+  --color-white: #FFFFFF;
+  --color-gray-50: #FAF9FC;
+  --color-gray-100: #F3F1F7;
+  --color-gray-200: #E4E0EC;
+  --color-gray-500: #6B6679;
+  --color-gray-600: #4F4A5E;
+  --color-gray-900: #1E1B29;
+
+  /* ── 意味のトークン ── */
   --color-background: var(--color-gray-50);
   --color-surface: var(--color-white);
   --color-surface-muted: var(--color-gray-100);
@@ -16,16 +46,45 @@
   --color-text: var(--color-gray-900);
   --color-text-secondary: var(--color-gray-600);
   --color-text-muted: var(--color-gray-500);
-  --color-text-on-primary: var(--color-white);
-  --color-primary: #4F46E5; /* インディゴ */
-  --color-secondary: #0D9488; /* ティール（補助色） */
-  --color-overlay: rgba(15, 23, 42, 0.92); /* 写真の全画面表示の背景 */
-  --color-on-overlay: #FFFFFF; /* オーバーレイ上の文字・アイコン */
-  --color-overlay-control: rgba(255, 255, 255, 0.16); /* オーバーレイ上のボタン背景 */
 
-  /* コーラル：「まだ知らない趣味」の目玉カードの CTA・チップ・上部ライン専用。
-     通常のボタン・価格表示・ナビゲーションには使わない。 */
-  --color-discovery-accent: #F97360;
+  /* 主要操作・リンク・選択中の表示。 */
+  --color-primary: var(--color-brand-600);
+  --color-primary-hover: var(--color-brand-700);
+  --color-text-on-primary: var(--color-white);
+  /* 薄紫の面：ホバー（surface）、選択中（selected）、その枠線（border）、上に載せる文字（text-brand）。 */
+  --color-primary-surface: var(--color-brand-50);
+  --color-primary-selected: var(--color-brand-100);
+  --color-primary-border: var(--color-brand-300);
+  --color-text-brand: var(--color-brand-700);
+  /* 補助の枠線・アイコン（販売中・再出品済み・完了など）。ブランドの中間〜濃い色。 */
+  --color-secondary: var(--color-brand-500);
+  --color-secondary-strong: var(--color-brand-700);
+
+  /* ヒーロー帯の背景。 */
+  --color-hero-surface: var(--color-brand-100);
+
+  /* 状態色。成功と案内はブランドの濃淡、エラーだけ赤。 */
+  --color-danger: var(--color-danger-600);
+  --color-danger-surface: var(--color-danger-50);
+  --color-danger-border: var(--color-danger-300);
+  --color-success: var(--color-brand-700);
+  --color-success-surface: var(--color-brand-50);
+  --color-info-surface: var(--color-brand-50);
+  --color-info-border: var(--color-brand-200);
+
+  /* AI（Gemini）による生成・提案の表示もブランドの濃淡（濃い文字＋薄紫の面）。 */
+  --color-ai: var(--color-brand-700);
+  --color-ai-surface: var(--color-brand-50);
+  --color-ai-border: var(--color-brand-300);
+
+  /* 「まだ知らない趣味」の目玉カード専用。通常のボタン・価格・ナビゲーションには使わない。 */
+  --color-discovery-accent: var(--color-accent-400);
+  --color-text-on-discovery: var(--color-gray-900);
+
+  /* 写真の全画面表示。 */
+  --color-overlay: rgba(30, 27, 41, 0.92); /* gray-900 */
+  --color-on-overlay: var(--color-white);
+  --color-overlay-control: rgba(255, 255, 255, 0.16);
 
   /* カード・ボタンともに 8px を基準とする。 */
   --radius-sm: 4px;
@@ -44,26 +103,6 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* 状態色（エラー・成功・案内）。 */
-  --color-danger: #DC2626;
-  --color-danger-surface: #FEF2F2;
-  --color-danger-border: #FCA5A5;
-  --color-success: #0F766E;
-  --color-success-surface: #F0FDFA;
-  --color-info-surface: #EEF2FF;
-  --color-info-border: #C7D2FE;
-
-  /* AI（Gemini）による生成・提案の表示。白背景で AA を満たす濃いティール。 */
-  --color-ai: #0F766E;
-  --color-ai-surface: #F0FDFA;
-  --color-ai-border: #99F6E4;
-
-  --color-secondary-strong: #0F766E;
-  --color-primary-hover: #4338CA;
-
-  /* コーラル面の上の文字色（白ではコントラスト不足のため濃色）。 */
-  --color-text-on-discovery: #0F172A;
-
   /* 文字。 */
   --font-sans: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Segoe UI', sans-serif;
   --layout-max-width: 1120px;
@@ -78,7 +117,7 @@
   --line-height-normal: 1.6;
 
   /* 影とフォーカス表示。 */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.1);
-  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.35);
+  --shadow-card: 0 1px 2px rgba(30, 27, 41, 0.06);
+  --shadow-card-hover: 0 4px 12px rgba(83, 56, 168, 0.12); /* brand-700 の影 */
+  --focus-ring: 0 0 0 3px rgba(107, 79, 200, 0.35); /* brand-600 */
 }

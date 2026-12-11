@@ -3,6 +3,6 @@
 .hobby-preferences__fields legend { margin-bottom: var(--space-3); font-weight: 600; }
 .hobby-preferences__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
 .hobby-preferences__choice { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); cursor: pointer; }
-.hobby-preferences__choice:has(input:checked) { background: var(--color-info-surface); border-color: var(--color-primary); }
+.hobby-preferences__choice:has(input:checked) { background: var(--color-primary-selected); border-color: var(--color-primary); }
 .hobby-preferences__choice input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
 .hobby-preferences__fields:disabled .hobby-preferences__choice { cursor: wait; }

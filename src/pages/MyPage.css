@@ -21,8 +21,8 @@
   width: var(--space-12);
   height: var(--space-12);
   border-radius: var(--radius-md);
-  background: var(--color-info-surface);
-  color: var(--color-primary);
+  background: var(--color-primary-selected);
+  color: var(--color-text-brand);
   font-size: var(--font-size-lg);
   font-weight: 700;
 }
@@ -83,7 +83,7 @@
 .mypage-error { display: grid; gap: var(--space-3); justify-items: start; }
 .mypage-error p { margin: var(--space-0); }
 
-/* 趣味マップ：購入した趣味はティール、これから出会う趣味は点線のニュートラル。 */
+/* 趣味マップ：購入した趣味は薄紫の面、これから出会う趣味は点線のニュートラル。 */
 .hobby-map__count { color: var(--color-secondary-strong); font-size: var(--font-size-md); }
 .hobby-map {
   display: grid;
@@ -106,8 +106,8 @@
   text-decoration: none;
 }
 .hobby-map__tile--tried {
-  border-color: var(--color-ai-border);
-  background: var(--color-ai-surface);
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-selected);
 }
 .hobby-map__tile--new { border-style: dashed; }
 .hobby-map__tile:hover { border-color: var(--color-primary); }

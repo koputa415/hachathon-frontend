@@ -21,7 +21,8 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
-.login-password button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-info-surface); }
+.login-password button:hover { background: var(--color-primary-surface); }
+.login-password button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-selected); color: var(--color-text-brand); }
 .login-password button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: var(--space-1); box-shadow: var(--focus-ring); }
 .login-text-button {
   display: inline-flex;

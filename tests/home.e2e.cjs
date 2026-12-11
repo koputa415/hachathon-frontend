@@ -63,7 +63,7 @@ async function run() {
     assert.equal(appearance.cta, appearance.chip)
     assert.notEqual(appearance.price, appearance.chip)
     assert.notEqual(appearance.chipText, appearance.chip)
-    checks.push('実際の出品・本人履歴からの推薦に商品名・画像・理由チップ・価格が表示され、コーラルを限定して使用する')
+    checks.push('実際の出品・本人履歴からの推薦に商品名・画像・理由チップ・価格が表示され、アクセント色（ピーチ）を限定して使用する')
     const chips = page.getByRole('navigation', { name: `${categories.length}つの趣味からさがす`, exact: true })
     assert.deepEqual((await chips.getByRole('link').allTextContents()).sort(), [...categories].sort())
     let recommendations = 0
