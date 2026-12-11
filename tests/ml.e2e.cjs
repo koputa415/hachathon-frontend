@@ -94,7 +94,7 @@ async function run() {
     assert.equal(actual.estimation_basis, 'overseas_used_listing_fx')
     assert.ok(actual.training_rows > 1600)
     assert.ok(actual.usd_jpy_rate > 0)
-    await priceBox.getByText('換算レート：', { exact: false }).waitFor()
+    assert.equal(await priceBox.getByText('換算レート：', { exact: false }).count(), 0)
     assert.equal(await page.getByLabel('価格（円）', { exact: true }).inputValue(), '7777')
     assert.deepEqual(Object.keys(lastFields).sort(), ['category', 'condition', 'title'])
     await page.screenshot({ path: path.join(output, 'other-price.png'), fullPage: true })

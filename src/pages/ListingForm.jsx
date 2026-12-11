@@ -307,7 +307,6 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
                 </p>
                 {prediction.value.estimation_basis === 'overseas_used_listing_fx' ? <>
                   <p className="form-help">海外中古データの予測を円換算した参考値です。日本の相場・成約価格とは異なる場合があります。出品価格はご自身で設定してください。</p>
-                  <p className="form-help">換算レート：1 USD = {prediction.value.usd_jpy_rate.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円（{prediction.value.rate_as_of}時点）</p>
                   {prediction.value.input_support === 'limited' && <p className="form-help">参考情報が少ない商品です。他の出品価格も確認して設定してください。</p>}
                 </> : <p className="form-help">少数のデモ商品の円価格に合わせた参考値です。成約価格を保証するものではありません。出品価格はご自身で入力してください。</p>}
               </>}
