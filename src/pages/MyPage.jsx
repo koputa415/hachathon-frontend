@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AdminAccessPanel, Button, ItemCard, LikeButton, LikesFeedback } from '../components/index.js'
+import { HobbyPreferences } from '../components/HobbyPreferences.jsx'
 import { HobbyMap } from '../components/HobbyMap.jsx'
 import { RecentPurchases } from '../components/RecentPurchases.jsx'
 import { OwnListings } from '../components/OwnListings.jsx'
@@ -83,6 +84,7 @@ export default function MyPage({ user, onRequireAuth }) {
       <Button as="a" variant="secondary" href="#/purchases">購入履歴を見る</Button>
       <Button as="a" variant="secondary" href="#/listing">出品する</Button>
     </nav>
+    <HobbyPreferences catalog={hobbies} />
     <OwnListings />
     <div className="mypage-grid">
       <HobbyMap clusters={hobbies.clusters} purchasedNames={purchasedNames} complete={purchases.complete}

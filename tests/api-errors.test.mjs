@@ -126,3 +126,16 @@ test('Google linking codes are distinct and upstream credentials remain private'
     assert.notEqual(error.message, SESSION_EXPIRED_MESSAGE)
   }
 })
+
+
+test('hobby preference errors protect sessions and never echo server details', async () => {
+  for (const method of ['GET', 'PUT']) {
+    const expired = await readApiError(response(401), '/users/me/hobbies', method)
+    assert.equal(expired.message, SESSION_EXPIRED_MESSAGE)
+    for (const status of [422, 503]) {
+      const failure = await readApiError(response(status, { detail: 'private-user-data' }), '/users/me/hobbies', method)
+      assert.doesNotMatch(failure.message, /private-user-data/)
+      assert.match(failure.message, /趣味/)
+    }
+  }
+})

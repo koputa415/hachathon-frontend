@@ -6,7 +6,7 @@ export async function getRecommendations(signal) {
   const result = await authenticatedRequest('/recommendations', { signal })
   const fail = () => { throw new ApiError(0, '趣味の提案を確認できませんでした。') }
   if (!result || !['ready', 'no_experience', 'no_unseen_items'].includes(result.reason_code)
-    || result.experience_basis !== 'purchases_and_listings') fail()
+    || !['purchases_and_listings', 'registered_hobbies', 'registered_hobbies_and_activity'].includes(result.experience_basis)) fail()
   if (result.recommendation === null) {
     if (result.reason_code === 'ready') fail()
     return result

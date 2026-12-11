@@ -64,6 +64,13 @@ export async function readApiError(response, path, method = 'GET') {
       : 'いいねの結果を確認できませんでした。いいね情報を再取得してください。'
     return new ApiError(response.status, message)
   }
+  if (path === '/users/me/hobbies') {
+    const message = response.status === 401 ? SESSION_EXPIRED_MESSAGE
+      : response.status === 422 ? '登録する趣味の選択肢を確認してください。再読み込みして選び直せます。'
+      : method === 'GET' ? '登録した趣味を取得できませんでした。時間をおいて再試行してください。'
+      : '趣味の保存結果を確認できませんでした。再試行するか、再読み込みして確認してください。'
+    return new ApiError(response.status, message)
+  }
   if (path.startsWith('/recommendations')) {
     return new ApiError(response.status, response.status === 401
       ? SESSION_EXPIRED_MESSAGE
