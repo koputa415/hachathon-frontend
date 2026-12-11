@@ -1,5 +1,4 @@
-/* ホーム画面専用。アクセント（ピーチ）は、目玉カード（.discovery-feature）の上部ライン・チップ・CTA だけに使う。
-   それ以外（ヒーロー・趣味チップ）はブランドの薄紫で表す。 */
+/* ホーム画面専用。目玉カード・主要操作・趣味チップをブランドの紫の濃淡で統一する。 */
 
 /* ヒーロー：薄紫の帯。375px でも目玉カードが最初の画面に入るよう、コンパクトに保つ。 */
 .home-hero {
@@ -82,15 +81,7 @@
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
 }
-.discovery-feature .discovery-feature__cta,
-.discovery-feature .discovery-feature__cta:not(:disabled):not([aria-disabled='true']):hover {
-  border-color: var(--color-discovery-accent);
-  background: var(--color-discovery-accent);
-  color: var(--color-text-on-discovery);
-}
-/* 共通ボタンのホバー（濃い紫）に負けないよう同じ詳細度以上で上書きし、ホバーは下線で示す。 */
-.discovery-feature .discovery-feature__cta:not(:disabled):not([aria-disabled='true']):hover { text-decoration: underline; }
-.discovery-feature .discovery-feature__cta:focus-visible { box-shadow: var(--focus-ring); }
+/* CTA は共通ボタンの紫・濃い紫のホバー・フォーカス表示を使う。 */
 .discovery-feature__item {
   display: grid;
   gap: var(--space-3);
@@ -130,7 +121,7 @@
   font-weight: 700;
 }
 
-/* APIから取得した趣味チップ（ブランドの薄紫。アクセント色は使わない） */
+/* APIから取得した趣味チップ（ブランドの薄紫） */
 .hobby-chips { display: grid; gap: var(--space-2); }
 .hobby-chips__title {
   margin: 0;
