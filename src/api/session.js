@@ -115,6 +115,7 @@ async function signIn(mode, credentials) {
 
 export const login = (credentials) => signIn('login', credentials)
 export const register = (credentials) => signIn('register', credentials)
+export const googleLogin = (credentials) => signIn('google', credentials)
 
 export function subscribe(listener) {
   listeners.add(listener)

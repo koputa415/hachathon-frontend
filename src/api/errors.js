@@ -14,6 +14,24 @@ export class ApiError extends Error {
 /** 通信と認証状態を変更せず、安全なメッセージ・入力エラー・既知コードを返す。 */
 export async function readApiError(response, path, method = 'GET') {
   const authPath = /^\/auth\/(register|login|me)$/.test(path)
+  if (/^\/auth\/google(?:\/(?:config|challenge))?$/.test(path)) {
+    let code
+    if (response.status === 409) {
+      try {
+        const data = await response.json()
+        if (['google_link_required', 'google_identity_conflict'].includes(data?.detail?.code)) code = data.detail.code
+      } catch { /* Googleのトークンやサーバー本文を画面へ渡さない。 */ }
+    }
+    const message = code === 'google_link_required' ? '登録済みアカウントのパスワードを確認して、Googleアカウントを連携してください。'
+      : code === 'google_identity_conflict' ? 'このアカウントには別のGoogleアカウントが連携されています。通常のログインをお試しください。'
+      : response.status === 401 ? 'Googleログインを確認できませんでした。パスワードを確認するか、Googleアカウントを選び直してください。'
+      : response.status === 403 ? 'このURLではGoogleログインを利用できません。公開設定の確認が必要です。'
+      : 'Googleログインを利用できません。時間をおいて再試行するか、メールアドレスでログインしてください。'
+    const failure = new ApiError(response.status, message)
+    if (code) failure.code = code
+    return failure
+  }
+
   if (response.status === 409 && (/^\/items\/relisting-draft\/[1-9]\d*$/.test(path) || path === '/items/description-draft')) {
     const failure = new ApiError(409, 'この道具は再出品済みです。購入履歴から再出品した商品を確認してください。')
     failure.code = 'purchase_already_relisted'

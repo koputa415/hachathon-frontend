@@ -1,10 +1,9 @@
 import './components.css'
 
 /**
- * アプリ名は確定までプレースホルダーを表示する。
  * navItems: { id, label, href, icon? }[]。指定するとブランドの右側にナビゲーションを表示する（表示幅の切り替えは画面側の責務）。
  */
-export function Header({ brand = 'アプリ名（未定）', homeHref = '/', navItems, currentId, navLabel = 'メインナビゲーション', children }) {
+export function Header({ brand = '趣味さがし', homeHref = '/', navItems, currentId, navLabel = 'メインナビゲーション', children }) {
   return (
     <header className="ui-header">
       <a className="ui-header__brand" href={homeHref}>{brand}</a>

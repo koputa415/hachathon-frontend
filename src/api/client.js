@@ -23,7 +23,7 @@ export async function apiRequest(path, { method = 'GET', body, token, signal, ti
     if (error.name === 'AbortError') throw error
     throw new ApiError(0, '接続できませんでした。通信環境を確認して、もう一度お試しください。')
   }
-  const authPath = /^\/auth\/(register|login|me)$/.test(path)
+  const authPath = /^\/auth\/(register|login|me|google(?:\/(?:config|challenge))?)$/.test(path)
   if (!response.ok) throw await readApiError(response, path, method)
   if (authPath && response.headers.get('content-type')?.includes('text/html')) {
     throw new ApiError(response.status, configurationMessage)

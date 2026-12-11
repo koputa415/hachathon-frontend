@@ -112,3 +112,17 @@ test('listing cancellation failures stay distinct and never reveal server detail
   assert.match(cancelled.message, /出品が取り消された/)
   assert.equal((await readApiError(response(401), '/items/mine?limit=24')).message, SESSION_EXPIRED_MESSAGE)
 })
+
+
+test('Google linking codes are distinct and upstream credentials remain private', async () => {
+  const link = await readApiError(response(409, { detail: { code: 'google_link_required', credential: 'private-token' } }), '/auth/google', 'POST')
+  assert.equal(link.code, 'google_link_required')
+  assert.match(link.message, /パスワード/)
+  const conflict = await readApiError(response(409, { detail: { code: 'google_identity_conflict' } }), '/auth/google', 'POST')
+  assert.equal(conflict.code, 'google_identity_conflict')
+  for (const status of [401, 403, 409, 422, 503]) {
+    const error = await readApiError(response(status, { detail: { code: 'private-code', credential: 'private-token' } }), '/auth/google', 'POST')
+    assert.doesNotMatch(JSON.stringify(error), /private/)
+    assert.notEqual(error.message, SESSION_EXPIRED_MESSAGE)
+  }
+})

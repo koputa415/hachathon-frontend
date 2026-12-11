@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import GoogleSignIn from '../components/GoogleSignIn.jsx'
 import { Button } from '../components/index.js'
 import './pages.css'
 import './Login.css'
@@ -6,6 +7,8 @@ import './Login.css'
 export default function Login({ auth, returnTo = '#/' }) {
   const [mode, setMode] = useState('login')
   const [pending, setPending] = useState(false)
+  const [googlePending, setGooglePending] = useState(false)
+  const busy = pending || googlePending
   const [error, setError] = useState('')
   const isRegistration = mode === 'register'
   const [showPassword, setShowPassword] = useState(false)
@@ -41,8 +44,8 @@ export default function Login({ auth, returnTo = '#/' }) {
     <section className="page-stack auth-page" aria-labelledby="login-title">
       <h1 id="login-title">{isRegistration ? '新規登録' : 'ログイン'}</h1>
       <p className="page-muted">{reason}</p>
-      <form key={mode} className="page-panel page-stack login-form" onSubmit={handleSubmit} aria-busy={pending}>
-        <fieldset className="auth-fields page-stack" disabled={pending}>
+      <form key={mode} className="page-panel page-stack login-form" onSubmit={handleSubmit} aria-busy={busy}>
+        <fieldset className="auth-fields page-stack" disabled={busy}>
           <legend className="auth-legend">{isRegistration ? 'アカウントを作成' : 'アカウント情報'}</legend>
           {isRegistration && <div className="form-field">
             <label htmlFor="auth-display-name">表示名</label>
@@ -64,8 +67,9 @@ export default function Login({ auth, returnTo = '#/' }) {
         </fieldset>
         {error && <p className="login-error" role="alert">{error}</p>}
       </form>
+      <GoogleSignIn signIn={auth.googleLogin} disabled={pending} onBusyChange={setGooglePending} />
       <div className="page-actions">
-        <button type="button" className="login-text-button" disabled={pending} onClick={() => {
+        <button type="button" className="login-text-button" disabled={busy} onClick={() => {
           setMode(isRegistration ? 'login' : 'register')
           setError('')
           setShowPassword(false)

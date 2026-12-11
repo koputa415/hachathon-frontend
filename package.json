@@ -26,7 +26,8 @@
     "test:api": "node --test tests/api-errors.test.mjs",
     "test:classification": "node tests/classification.e2e.cjs",
     "test:cancellation": "node tests/cancellation.e2e.cjs",
-    "test:price": "node --test tests/price-prediction.test.mjs"
+    "test:price": "node --test tests/price-prediction.test.mjs",
+    "test:google": "node tests/google-auth.e2e.cjs"
   },
   "dependencies": {
     "react": "^19.3.1",

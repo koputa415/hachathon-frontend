@@ -1,0 +1,13 @@
+.google-sign-in[hidden], .google-sign-in-button[hidden] { display: none; }
+.google-sign-in { min-width: 0; }
+.google-sign-in-button { min-height: 44px; max-width: 100%; }
+.google-sign-in-button > div { max-width: 100%; }
+.google-link-submit {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+.google-link-submit:disabled { opacity: .6; cursor: wait; }
