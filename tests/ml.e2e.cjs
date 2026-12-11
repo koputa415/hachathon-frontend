@@ -43,7 +43,7 @@ async function run() {
     await page.getByRole('heading', { name: 'まだ知らない趣味に、気軽に出会える。', exact: true }).waitFor()
   }
   const discovery = page.locator('.discovery-feature')
-  const priceBox = page.getByRole('region', { name: 'AIによる表示価格の予測', exact: true })
+  const priceBox = page.getByRole('region', { name: '参考価格を表示', exact: true })
   async function priceInputs(category = 'その他') {
     await page.getByLabel('商品名', { exact: true }).fill(`画像付きの道具-${suffix}`)
     await chooseListingCategory(page, category)

@@ -291,7 +291,7 @@ export default function ListingForm({ onRequireAuth, initialListing }) {
               {fieldError('description')}
             </div>
             <section className="listing-ai-panel page-stack" aria-labelledby="prediction-title" aria-live="polite">
-              <div className="listing-ai-head"><span className="listing-ai-tag">AI</span><h2 id="prediction-title">AIによる表示価格の予測</h2></div>
+              <div className="listing-ai-head"><h2 id="prediction-title">参考価格を表示</h2></div>
               {!prediction.ready && <p>商品名・カテゴリ・状態を入力すると、参考の表示価格を予測します。</p>}
               {prediction.loading && <p role="status">表示価格を予測しています…</p>}
               {prediction.value && <>

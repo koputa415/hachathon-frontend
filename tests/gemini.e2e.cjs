@@ -145,7 +145,7 @@ async function run() {
     await draft.getByRole('button', { name: 'この下書きを説明欄に反映', exact: true }).click()
     const relistedText = (await description.inputValue()) + ' 現在の小さな傷を確認して追記しました。'
     await description.fill(relistedText)
-    await page.getByRole('region', { name: 'AIによる表示価格の予測', exact: true }).locator('strong').waitFor()
+    await page.getByRole('region', { name: '参考価格を表示', exact: true }).locator('strong').waitFor()
     await page.screenshot({ path: path.join(output, 'relisting-edit.png'), fullPage: true })
     const newResponse = page.waitForResponse(response => response.url().endsWith('/api/items/with-image') && response.status() === 201)
     await page.locator('form').getByRole('button', { name: '出品する', exact: true }).click()
